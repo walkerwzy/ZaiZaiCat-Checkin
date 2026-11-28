@@ -380,6 +380,8 @@ def _find_client_executable() -> Optional[Path]:
                 candidates.append(Path(base) / 'WorkBuddy' / 'WorkBuddy.exe')
     elif sys.platform == 'darwin':
         candidates.append(Path('/Applications/WorkBuddy.app/Contents/MacOS/WorkBuddy'))
+        # 新版客户端的 MacOS 目录实际可执行文件名为 Electron（非 WorkBuddy）
+        candidates.append(Path('/Applications/WorkBuddy.app/Contents/MacOS/Electron'))
 
     for candidate in candidates:
         if candidate.is_file():
