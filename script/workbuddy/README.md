@@ -186,6 +186,16 @@ python main.py
 cron: 30 8 * * *
 ```
 
+### Cloudflare Workers
+
+Python Worker 复用 `api.py`，每天北京时间 **08:30、14:30、20:30** 检查签到状态（Cron 按 UTC 配置）。确认未签到才提交；提交失败后复查状态，不直接重发。Worker 不开公网入口，原来的本地脚本和鉴权导出用法不变。
+
+1. 安装 Node.js 22.12+ 和 `uv`。在仓库根目录执行 `npx wrangler login` 登录 Cloudflare，然后用 `bash script/workbuddy/worker/deploy.sh` 部署 `workbuddy-checkin` 和 Cron。也可以通过 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID` 环境变量认证；只检查打包时加 `--dry-run`。
+2. 在 Worker 的 **Variables and Secrets** 新建类型为 **Secret** 的 `WORKBUDDY_CONFIG`。值是从本地 `config/token.json` 筛出的 `{"workbuddy":{"accounts":[...]}}` JSON 文本，只放要签到的账号的 `access_token` 和已有的 `uid`、`enterprise_id`、`domain`。部署脚本不会读取或上传整个文件，也不需要 `refresh_token`。
+3. 要启用自动部署，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 添加变量 `CLOUDFLARE_ACCOUNT_ID` 和 Secret `CLOUDFLARE_API_TOKEN`。API Token 使用 Cloudflare 的 **Edit Cloudflare Workers** 模板并限制到目标账号。推送到 `main` 时 Action 使用同一个部署脚本，不传 WorkBuddy 凭据，也不会覆盖 Worker 中已设置的 Secret。
+
+查看 Worker Logs 确认定时执行结果。`checked_in` 是本次签到成功，`already_checked` 是今天已签，`inactive` 是活动未开或不适用。`token_expired` 表示需要在本地重新导出并更新 Worker Secret，不用改代码或手动重新部署。三次定时能补偿临时故障，不能保证在令牌失效或上游拒绝请求时签到。仅在账号和活动允许自动化时使用。
+
 ## 🔌 接口说明
 
 | 用途 | 方法与路径 |
