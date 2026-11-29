@@ -1,0 +1,11 @@
+/.deploy.env
+/.dev.vars
+/.dev.vars.*
+/.env.*
+/.venv-workers/
+/.wrangler/
+/node_modules/
+/src/workbuddy_api.py
+python_modules/
+/pylock.toml
+/uv.lock

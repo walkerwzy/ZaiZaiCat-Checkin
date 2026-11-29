@@ -1,21 +1,4 @@
-import json
-
-from api import WorkBuddyAPI, _pick_bool
-from workers import WorkerEntrypoint
-
-
-def load_accounts(config):
-    if not config:
-        raise RuntimeError("Missing Worker Secret: WORKBUDDY_CONFIG")
-
-    try:
-        accounts = json.loads(config)["workbuddy"]["accounts"]
-    except (KeyError, TypeError, ValueError):
-        raise RuntimeError("WORKBUDDY_CONFIG must contain workbuddy.accounts") from None
-
-    if not isinstance(accounts, list) or not accounts:
-        raise RuntimeError("workbuddy.accounts must be a non-empty list")
-    return accounts
+from workbuddy_api import WorkBuddyAPI, _pick_bool
 
 
 def check_in(account):
@@ -56,18 +39,19 @@ def check_in(account):
     return "checkin_failed"
 
 
-class Default(WorkerEntrypoint):
-    async def scheduled(self, controller, env, ctx):
-        accounts = load_accounts(getattr(self.env, "WORKBUDDY_CONFIG", None))
-        failures = 0
-        for index, account in enumerate(accounts, start=1):
-            try:
-                result = check_in(account)
-            except Exception:
-                result = "unexpected_error"
-            print(f"WorkBuddy account #{index}: {result}")
-            if result not in ("checked_in", "already_checked", "inactive"):
-                failures += 1
+def run(config):
+    accounts = config.get("accounts") if isinstance(config, dict) else None
+    if not isinstance(accounts, list) or not accounts:
+        print("WorkBuddy: workbuddy.accounts must be a non-empty list")
+        return False
 
-        if failures:
-            raise RuntimeError(f"WorkBuddy check-in failed for {failures} account(s)")
+    success = True
+    for index, account in enumerate(accounts, start=1):
+        try:
+            result = check_in(account)
+        except Exception:
+            result = "unexpected_error"
+        print(f"WorkBuddy account #{index}: {result}")
+        if result not in ("checked_in", "already_checked", "inactive"):
+            success = False
+    return success

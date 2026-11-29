@@ -65,6 +65,8 @@ WorkBuddy（CodeBuddy）每日签到脚本，接口实现参考 [cockpit-tools](
 
 支持每日签到、连签奖励、多账号管理、令牌自动续期（access_token 60 天 / refresh_token 90 天，自动轮换续期）。详见 [script/workbuddy/README.md](script/workbuddy/README.md)。
 
+Cloudflare 部署使用仓库根目录的 `worker/`，目前启用 WorkBuddy，可直接读取统一账号配置。详见 [Worker 部署教程](worker/README.md)。
+
 ## 📝 iTSK 功能说明
 
 iTSK（软天空 www.itsk.com）每日签到脚本：

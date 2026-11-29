@@ -1,4 +1,4 @@
-name: Deploy WorkBuddy Worker
+name: Deploy Check-in Worker
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           node-version: '22'
       - uses: astral-sh/setup-uv@v7
       - name: Deploy Worker and Cron Trigger
-        run: bash script/workbuddy/worker/deploy.sh
+        run: bash worker/deploy.sh
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
