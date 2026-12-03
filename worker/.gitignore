@@ -6,6 +6,7 @@
 /.wrangler/
 /node_modules/
 /src/workbuddy_api.py
+/src/trae_api.py
 python_modules/
 /pylock.toml
 /uv.lock

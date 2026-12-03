@@ -14,16 +14,12 @@ if ! type -P npx >/dev/null; then
 fi
 
 cp ../script/workbuddy/api.py src/workbuddy_api.py
+cp ../script/trae/api.py src/trae_api.py
 
 uv_args=(run)
-if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
-    for dotenv in ../script/workbuddy/worker/.deploy.env .deploy.env; do
-        if [[ -f "$dotenv" ]]; then
-            uv_args+=(--env-file "$dotenv")
-        fi
-    done
-fi
-if [[ "${#uv_args[@]}" == 1 ]]; then
+if [[ "${GITHUB_ACTIONS:-}" != true && -f .deploy.env ]]; then
+    uv_args+=(--env-file .deploy.env)
+else
     uv_args+=(--no-env-file)
 fi
 

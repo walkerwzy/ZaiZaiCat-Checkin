@@ -7,7 +7,7 @@ Trae CN 账号导入工具与设备 ID 解析
 
 支持的导入来源：
 1. 官方 Trae CN / Trae 客户端（自动探测，读取 User/globalStorage/storage.json 中
-   iCubeAuthInfo://icube.cloudide 的 accessToken，仅导入 AIRegion=CN 账号）
+   iCubeAuthInfo://icube.cloudide 的 accessToken，仅导入 CN 账号）
 2. cockpit-tools 数据目录（批量导入其 trae_accounts 目录，AES-256-GCM 自动解密）
 
 签到接口只存在于 Trae CN（api.trae.cn），故本工具只保留 CN 账号；
@@ -27,6 +27,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 project_root = Path(__file__).resolve().parent.parent.parent
 CONFIG_PATH = project_root / "config" / "token.json"
@@ -215,6 +216,25 @@ def _read_storage_key_value(storage_path: Path, key: str) -> Optional[Dict[str, 
     return parse_storage_auth_value(raw)
 
 
+def _is_cn_client_auth(auth: Dict[str, Any]) -> bool:
+    for key in ('AIRegion', 'userRegion'):
+        region = auth.get(key)
+        if isinstance(region, str) and region.strip():
+            return region.strip().upper() == 'CN'
+
+    # 新版客户端的 userRegion 可能是对象，此时用官方 API 主机名识别地区。
+    host = auth.get('host')
+    if not isinstance(host, str):
+        return False
+    host = host.strip()
+    if '://' not in host and not host.startswith('//'):
+        host = f'//{host}'
+    try:
+        return urlsplit(host).hostname == 'api.trae.cn'
+    except ValueError:
+        return False
+
+
 def _read_storage_device_id(storage_path: Path) -> str:
     """
     读取官方客户端 storage.json 中注册的 ICDRS 数字设备 ID
@@ -249,13 +269,6 @@ def scan_client_device_pairs() -> Dict[str, str]:
     """
     pairs: Dict[str, str] = {}
 
-    def _region_ok(auth: Dict[str, Any]) -> bool:
-        region = str(auth.get('AIRegion') or auth.get('userRegion') or '').upper()
-        if not region:
-            host = str(auth.get('host') or '')
-            region = 'CN' if 'api.trae.cn' in host else ('SG' if 'api.trae.ai' in host else '')
-        return region == 'CN'
-
     # 主目录（无 _ 后缀）上的机器级共享设备集合；带后缀的实例目录拥有独立设备，
     # 若计入会把实例设备误判为共享设备而跳过配对
     machine_devices: set = set()
@@ -263,7 +276,7 @@ def scan_client_device_pairs() -> Dict[str, str]:
         if '_' in dir_name:
             continue
         auth = _read_storage_key_value(storage_path, AUTH_STORAGE_KEY)
-        if not auth or not _region_ok(auth):
+        if not auth or not _is_cn_client_auth(auth):
             continue
         device_id = _read_storage_device_id(storage_path)
         if device_id:
@@ -271,7 +284,7 @@ def scan_client_device_pairs() -> Dict[str, str]:
 
     for dir_name, storage_path in find_local_client_storage_paths():
         auth = _read_storage_key_value(storage_path, AUTH_STORAGE_KEY)
-        if not auth or not auth.get('userId') or not _region_ok(auth):
+        if not auth or not auth.get('userId') or not _is_cn_client_auth(auth):
             continue
         device_id = _read_storage_device_id(storage_path)
         if not device_id:
@@ -308,14 +321,7 @@ def load_accounts_from_local_clients() -> List[Dict[str, Any]]:
     accounts: List[Dict[str, Any]] = []
     for dir_name, storage_path in find_local_client_storage_paths():
         auth = _read_storage_key_value(storage_path, AUTH_STORAGE_KEY)
-        if not auth:
-            continue
-        # 区域判定：明文版在 AIRegion，信封版在 host 中体现（api.trae.cn => CN）
-        region = str(auth.get('AIRegion') or auth.get('userRegion') or '').upper()
-        if not region:
-            host = str(auth.get('host') or '')
-            region = 'CN' if 'api.trae.cn' in host else ('SG' if 'api.trae.ai' in host else '')
-        if region != 'CN':
+        if not auth or not _is_cn_client_auth(auth):
             continue
         access_token = auth.get('accessToken') or auth.get('token')
         if not access_token:

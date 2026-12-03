@@ -1,5 +1,5 @@
 {
-  "name": "workbuddy-checkin",
+  "name": "auth_checker",
   "main": "src/entry.py",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["python_workers"],

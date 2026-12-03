@@ -88,7 +88,7 @@ def _get_session() -> requests.Session:
 class TraeAPI:
     """Trae CN 签到 API 类"""
 
-    def __init__(self, access_token: str, device_id: str = '', timeout: int = 30):
+    def __init__(self, access_token: str, device_id: str = '', timeout: int = 30, *, retry: bool = True):
         """
         初始化 API 类
 
@@ -97,10 +97,12 @@ class TraeAPI:
             device_id (str): 该账号自己注册的设备 ID（16 位数字），对应请求头 x-device-id；
                 领取接口校验设备，状态接口不校验
             timeout (int): 请求超时时间（秒）
+            retry (bool): 是否由 HTTP 会话自动重试
         """
         self.access_token = access_token
         self.device_id = device_id
         self.timeout = timeout
+        self.retry = retry
 
     def _build_headers(self) -> Dict[str, str]:
         headers = {
@@ -124,7 +126,8 @@ class TraeAPI:
         headers = self._build_headers()
 
         try:
-            response = _get_session().post(url, headers=headers, json={}, timeout=self.timeout)
+            post = _get_session().post if self.retry else requests.post
+            response = post(url, headers=headers, json={}, timeout=self.timeout)
         except requests.RequestException as e:
             return {'success': False, 'error': f'请求 {path} 失败: {e}', 'error_type': 'network'}
 

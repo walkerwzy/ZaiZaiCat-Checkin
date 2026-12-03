@@ -1,6 +1,6 @@
 # Cloudflare Worker 部署教程
 
-这是项目共用的 Worker 部署目录。目前只启用 WorkBuddy；其他平台的配置可以保留，但不会执行。Worker 不开公网入口，Cron 每天北京时间 **08:30、14:30、20:30** 触发。WorkBuddy 先查状态，确认未签到才提交。仅在账号和活动允许自动化时使用。
+这是 WorkBuddy 和 Trae CN 共用的 Worker 部署目录。Worker 不开公网入口，Cron 每天北京时间 **08:30、14:30、20:30** 触发。两个平台都先查状态，确认未签到才提交。仅在账号和活动允许自动化时使用。
 
 ## 1. 准备 Cloudflare 部署凭据
 
@@ -21,7 +21,7 @@ CLOUDFLARE_ACCOUNT_ID=your-account-id
 CLOUDFLARE_API_TOKEN=your-deployment-token
 ```
 
-`deploy.sh` 用 `uv` 读取 dotenv，不当作 Shell 脚本执行。终端环境变量优先；其次为新的 `worker/.deploy.env`，最后为旧的 `script/workbuddy/worker/.deploy.env`。不填文件也可以用 Wrangler 登录态。`.deploy.env` 已被 Git 忽略，特意不叫 `.env`，避免被 Wrangler 当成本地 Worker 的运行时变量加载。
+本地部署优先使用终端环境变量，其次由 `uv` 读取 `worker/.deploy.env`。也可以使用 Wrangler 登录态。`.deploy.env` 已被 Git 忽略，使用这个文件名可避免 Wrangler 自动加载其中的部署凭据作为运行时变量。
 
 从仓库根目录运行：
 
@@ -30,7 +30,7 @@ bash worker/deploy.sh --dry-run
 bash worker/deploy.sh
 ```
 
-第一条只检查打包；第二条部署 Worker 和 Cron。为避免另建 Worker 或重复注册定时任务，线上名称仍是 `workbuddy-checkin`。旧命令 `bash script/workbuddy/worker/deploy.sh` 会转发到新入口。两种方式都不会读取或上传本地 `config/token.json`。
+第一条只检查打包，第二条将 Worker 和 Cron 部署到 `auth_checker`。部署使用 Cloudflare 后台已有的签到凭据。
 
 ## 3. 配置 GitHub 自动部署
 
@@ -45,25 +45,25 @@ bash worker/deploy.sh
 
 ## 4. 在 Worker 后台配置签到凭据
 
-部署成功后，进入 Cloudflare **Workers & Pages → workbuddy-checkin → Settings → Variables and Secrets**，添加类型为 **Secret**、名称为 `CHECKIN_CONFIG` 的绑定。
+部署成功后，进入 Cloudflare **Workers & Pages → auth_checker → Settings → Variables and Secrets**，添加类型为 **Secret**、名称为 `CHECKIN_CONFIG` 的绑定。
 
-值填本地 `config/token.json` 的**完整 JSON 文本**，不必筛到 `workbuddy` 节点，也不用改动本地导出脚本。例如：
+值填本地 `config/token.json` 中需要运行的平台配置。Trae CN 使用 `script/trae/import_accounts.py` 导出的桌面 `access_token` 和该账号已注册的 `device_id`。
 
 ```json
 {
   "workbuddy": { "accounts": [{ "access_token": "your-workbuddy-access-token" }] },
-  "another_platform": { "token": "another-platform-token" }
+  "trae": { "accounts": [{ "access_token": "your-trae-access-token", "device_id": "your-registered-device-id" }] }
 }
 ```
 
-Worker 只把 `workbuddy` 节点交给已启用的签到模块，不会使用其他节点或自动续期。但把完整配置放入 Secret 意味着其他平台的凭据也会存入 Cloudflare；不要把文件放入源码、部署包或 GitHub Actions，也不要把 Cloudflare 部署令牌混入这份配置。
+Worker 会读取 `workbuddy` 和 `trae` 节点，忽略其他平台的配置。两个平台的令牌均由本地重新导出后更新 Secret。请仅在 Secret 中存放这份配置，Cloudflare 部署令牌按前面的步骤单独设置。
 
 旧的 `WORKBUDDY_CONFIG` 不用删除或重填：只在 `CHECKIN_CONFIG` 尚未设置时作为回退。两个 Secret 都设了就只用 `CHECKIN_CONFIG`；如果新值格式有误，会报错而不是悄悄切回旧值。若只想继续跑 WorkBuddy、暂不把完整配置放到 Cloudflare，留用旧 Secret 即可。
 
-如果用 Wrangler 在本地模拟 Worker，可将同一段 JSON 写成 `CHECKIN_CONFIG='…'` 放在 `worker/.dev.vars`；它只用于本地运行，不会上传。旧目录已有 `.dev.vars` 的话，可以手动移到新目录，旧键名仍可用。无论本地还是线上，Python 都从 Worker 的 `self.env` 读取绑定。
+如果用 Wrangler 在本地模拟 Worker，可将同一段 JSON 写成 `CHECKIN_CONFIG='…'` 放在 `worker/.dev.vars`。无论本地还是线上，Python 都从 Worker 的 `self.env` 读取绑定。
 
 ## 5. 确认签到结果
 
-在 Cloudflare 的 Worker Logs 查看 Cron 运行：`checked_in` 表示签到成功，`already_checked` 表示已签，`inactive` 表示活动未开或不适用。遇到 `token_expired`，重新在本地导出并更新正在使用的 Secret 即可，不用改代码或重新跑部署脚本。三次定时能弥补部分临时故障，但不能替代有效的签到令牌。
+在 Cloudflare 的 Worker Logs 中可以按 `WorkBuddy` 和 `Trae` 查看结果。`checked_in` 表示签到成功，`already_checked` 表示已签，`inactive` 表示活动未开或不适用。遇到 `token_expired`，重新在本地导出并更新正在使用的 Secret。Trae 出现 `missing_device_id` 或 `device_rejected` 时，核对该账号导出的注册设备 ID。
 
 官方参考：[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) · [Workers Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)。

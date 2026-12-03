@@ -1,10 +1,11 @@
 import json
 
 from workers import WorkerEntrypoint
+from trae import run as run_trae
 from workbuddy import run as run_workbuddy
 
 
-CHECKIN_RUNNERS = {"workbuddy": run_workbuddy}
+CHECKIN_RUNNERS = {"workbuddy": run_workbuddy, "trae": run_trae}
 
 
 def load_config(env):
