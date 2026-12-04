@@ -31,7 +31,7 @@
 | 🤖 WorkBuddy    | `script/workbuddy/main.py` | ✅ 可用 | 支持每日签到、令牌自动续期与多账号管理 |
 | 🐅 Trae CN       | `script/trae/main.py` | ✅ 可用 | 支持积分计费模式每日签到与多账号管理 |
 | 🚀 Agent Router  | `script/agentrouter/main.py` | ✅ 可用 | 支持 OAuth 登录即签到、余额查询 |
-| 🖥️ iTSK(软天空)  | `script/itsk/main.py` | ✅ 可用 | 支持每日签到与账密自动换新令牌 |
+| 🖥️ iTSK(IT天空)  | `script/itsk/main.py` | ✅ 可用 | 支持每日签到与账密自动换新令牌 |
 
 ### 状态说明
 
@@ -69,7 +69,7 @@ Cloudflare 部署使用仓库根目录的 `worker/`，目前启用 WorkBuddy，�
 
 ## 📝 iTSK 功能说明
 
-iTSK（软天空 www.itsk.com）每日签到脚本：
+iTSK（IT天空 www.itsk.com）每日签到脚本：
 
 - `script/itsk/api.py`：接口封装，网关签名、账密登录、签到面板查询、执行签到
 - `script/itsk/main.py`：统一入口，多账号签到编排、账密自动换新令牌与结果推送
@@ -79,7 +79,7 @@ iTSK（软天空 www.itsk.com）每日签到脚本：
 ## 📝 更新日志
 
 ### 2026-11-21
-- ✨ 新增 iTSK(软天空) 自动签到模块：支持每日签到、活动签到日历识别、可补签提醒与账密自动换新令牌，详见 `script/itsk/README.md`
+- ✨ 新增 iTSK(IT天空) 自动签到模块：支持每日签到、活动签到日历识别、可补签提醒与账密自动换新令牌，详见 `script/itsk/README.md`
 
 ### 2026-09-12
 - ✨ 新增 Trae CN、Agent Router 自动签到模块，详见各脚本子目录 README
