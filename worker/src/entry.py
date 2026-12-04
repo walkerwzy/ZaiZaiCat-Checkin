@@ -1,10 +1,17 @@
 from pyodide.ffi import JsProxy
 from workers import WorkerEntrypoint
+from lobsterai import run as run_lobsterai
+from loomy import run as run_loomy
 from trae import run as run_trae
 from workbuddy import run as run_workbuddy
 
 
-CHECKIN_RUNNERS = {"workbuddy": run_workbuddy, "trae": run_trae}
+CHECKIN_RUNNERS = {
+    "workbuddy": run_workbuddy,
+    "trae": run_trae,
+    "loomy": run_loomy,
+    "lobsterai": run_lobsterai,
+}
 
 
 def load_config(env):

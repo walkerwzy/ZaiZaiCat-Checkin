@@ -1,6 +1,6 @@
 # Cloudflare Worker 部署教程
 
-这是 WorkBuddy 和 Trae CN 共用的 Worker 部署目录。Worker 不开公网入口，Cron 每天北京时间 **08:30、14:30、20:30** 触发。两个平台都先查状态，确认未签到才提交。仅在账号和活动允许自动化时使用。
+这是 WorkBuddy、Trae CN、Loomy 和 LobsterAI 共用的 Worker 部署目录。Worker 不开公网入口，Cron 每天北京时间 **08:30、14:30、20:30** 触发。仅在账号和活动允许自动化时使用。
 
 ## 1. 准备 Cloudflare 部署凭据
 
@@ -52,14 +52,16 @@ bash worker/deploy.sh
 ```json
 {
   "workbuddy": { "accounts": [{ "access_token": "your-workbuddy-access-token" }] },
-  "trae": { "accounts": [{ "access_token": "your-trae-access-token", "device_id": "your-registered-device-id" }] }
+  "trae": { "accounts": [{ "access_token": "your-trae-access-token", "device_id": "your-registered-device-id" }] },
+  "loomy": { "accounts": [{ "access_token": "your-loomy-session" }] },
+  "lobsterai": { "accounts": [{ "access_token": "your-lobsterai-access-token" }] }
 }
 ```
 
-Worker 从 JSON 对象中读取 `workbuddy` 和 `trae` 节点。令牌重新导出后，直接更新后台的 `CHECKIN_CONFIG`。本地测试时，可在临时 Wrangler 配置的 `vars.CHECKIN_CONFIG` 中放入测试对象。
+Worker 按 JSON 中已配置的平台执行。Loomy 和 LobsterAI 的凭据可用对应目录下的 `import_accounts.py` 导出。令牌重新导出后，直接更新后台的 `CHECKIN_CONFIG`。本地测试时，可在临时 Wrangler 配置的 `vars.CHECKIN_CONFIG` 中放入测试对象。
 
 ## 5. 确认签到结果
 
-在 Cloudflare 的 Worker Logs 中可以按 `WorkBuddy` 和 `Trae` 查看结果。`checked_in` 表示签到成功，`already_checked` 表示已签，`inactive` 表示活动未开或不适用。遇到 `token_expired`，重新导出并更新 `CHECKIN_CONFIG`。Trae 出现 `missing_device_id` 或 `device_rejected` 时，核对该账号导出的注册设备 ID。
+在 Cloudflare 的 Worker Logs 中按平台查看结果。`checked_in` 表示签到成功（Loomy 表示今日赠送池已初始化），`already_checked` 表示已签，`inactive` 表示活动未开或不适用。遇到 `token_expired`，重新导出并更新 `CHECKIN_CONFIG`。Trae 出现 `missing_device_id` 或 `device_rejected` 时，核对该账号导出的注册设备 ID。
 
 官方参考：[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) · [Environment variables](https://developers.cloudflare.com/workers/configuration/environment-variables/)。
