@@ -30,7 +30,7 @@ bash worker/deploy.sh --dry-run
 bash worker/deploy.sh
 ```
 
-第一条只检查打包，第二条将 Worker 和 Cron 部署到 `auth_checker`。部署使用 Cloudflare 后台已有的签到凭据。
+第一条只检查打包，第二条将 Worker 和 Cron 部署到 `auth_checker`。Wrangler 的 `keep_vars` 设置会保留 Cloudflare 后台配置的变量，包括 `CHECKIN_CONFIG`。
 
 ## 3. 配置 GitHub 自动部署
 
@@ -45,7 +45,7 @@ bash worker/deploy.sh
 
 ## 4. 在 Worker 后台配置签到凭据
 
-部署成功后，进入 Cloudflare **Workers & Pages → auth_checker → Settings → Variables and Secrets**，添加类型为 **Secret**、名称为 `CHECKIN_CONFIG` 的绑定。
+进入 Cloudflare **Workers & Pages → auth_checker → Settings → Variables and Secrets**，将 `CHECKIN_CONFIG` 设为 **JSON** 类型。
 
 值填本地 `config/token.json` 中需要运行的平台配置。Trae CN 使用 `script/trae/import_accounts.py` 导出的桌面 `access_token` 和该账号已注册的 `device_id`。
 
@@ -56,14 +56,10 @@ bash worker/deploy.sh
 }
 ```
 
-Worker 会读取 `workbuddy` 和 `trae` 节点，忽略其他平台的配置。两个平台的令牌均由本地重新导出后更新 Secret。请仅在 Secret 中存放这份配置，Cloudflare 部署令牌按前面的步骤单独设置。
-
-旧的 `WORKBUDDY_CONFIG` 不用删除或重填：只在 `CHECKIN_CONFIG` 尚未设置时作为回退。两个 Secret 都设了就只用 `CHECKIN_CONFIG`；如果新值格式有误，会报错而不是悄悄切回旧值。若只想继续跑 WorkBuddy、暂不把完整配置放到 Cloudflare，留用旧 Secret 即可。
-
-如果用 Wrangler 在本地模拟 Worker，可将同一段 JSON 写成 `CHECKIN_CONFIG='…'` 放在 `worker/.dev.vars`。无论本地还是线上，Python 都从 Worker 的 `self.env` 读取绑定。
+Worker 从 JSON 对象中读取 `workbuddy` 和 `trae` 节点。令牌重新导出后，直接更新后台的 `CHECKIN_CONFIG`。本地测试时，可在临时 Wrangler 配置的 `vars.CHECKIN_CONFIG` 中放入测试对象。
 
 ## 5. 确认签到结果
 
-在 Cloudflare 的 Worker Logs 中可以按 `WorkBuddy` 和 `Trae` 查看结果。`checked_in` 表示签到成功，`already_checked` 表示已签，`inactive` 表示活动未开或不适用。遇到 `token_expired`，重新在本地导出并更新正在使用的 Secret。Trae 出现 `missing_device_id` 或 `device_rejected` 时，核对该账号导出的注册设备 ID。
+在 Cloudflare 的 Worker Logs 中可以按 `WorkBuddy` 和 `Trae` 查看结果。`checked_in` 表示签到成功，`already_checked` 表示已签，`inactive` 表示活动未开或不适用。遇到 `token_expired`，重新导出并更新 `CHECKIN_CONFIG`。Trae 出现 `missing_device_id` 或 `device_rejected` 时，核对该账号导出的注册设备 ID。
 
-官方参考：[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) · [Workers Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)。
+官方参考：[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) · [Environment variables](https://developers.cloudflare.com/workers/configuration/environment-variables/)。

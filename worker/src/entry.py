@@ -1,5 +1,4 @@
-import json
-
+from pyodide.ffi import JsProxy
 from workers import WorkerEntrypoint
 from trae import run as run_trae
 from workbuddy import run as run_workbuddy
@@ -9,20 +8,13 @@ CHECKIN_RUNNERS = {"workbuddy": run_workbuddy, "trae": run_trae}
 
 
 def load_config(env):
-    secret_name = "CHECKIN_CONFIG"
-    raw_config = getattr(env, secret_name, None)
-    if raw_config is None:
-        secret_name = "WORKBUDDY_CONFIG"
-        raw_config = getattr(env, secret_name, None)
-    if raw_config is None:
-        raise RuntimeError("Missing Worker Secret: CHECKIN_CONFIG (or WORKBUDDY_CONFIG)")
-
-    try:
-        config = json.loads(raw_config)
-    except (TypeError, ValueError):
-        raise RuntimeError(f"{secret_name} must be a JSON object") from None
+    config = getattr(env, "CHECKIN_CONFIG", None)
+    if config is None:
+        raise RuntimeError("Missing Worker JSON binding: CHECKIN_CONFIG")
+    if isinstance(config, JsProxy):
+        config = config.to_py()
     if not isinstance(config, dict):
-        raise RuntimeError(f"{secret_name} must be a JSON object")
+        raise RuntimeError("CHECKIN_CONFIG must be a JSON object")
     return config
 
 
